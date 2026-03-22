@@ -5,3 +5,6 @@ from app.models.document_type import DocumentType
 from app.models.document import Document
 from app.models.reminder import ReminderSchedule
 from app.models.audit_log import AuditLog
+from app.models.plan import Plan
+from app.models.subscription import Subscription
+from app.models.usage_log import UsageLog

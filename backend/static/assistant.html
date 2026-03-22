@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocVault — Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f5f5f7; color: #1a1a1a; }
+    .glass { background: #ffffff; border: 1px solid #e5e7eb; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+    .bubble-user { background: linear-gradient(135deg,#6366f1,#8b5cf6); color: white; border-radius: 18px 18px 4px 18px; }
+    .bubble-bot  { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 18px 18px 18px 4px; }
+    .doc-card { background:#f9fafb; border:1px solid #e5e7eb; border-radius:12px; padding:10px 12px; margin-top:6px; cursor:pointer; }
+    .doc-card:active { opacity: 0.8; }
+    .badge-critical { background:#fef2f2; color:#dc2626; border:1px solid #fecaca; }
+    .badge-warning  { background:#fffbeb; color:#d97706; border:1px solid #fde68a; }
+    .badge-ok       { background:#f0fdf4; color:#16a34a; border:1px solid #bbf7d0; }
+    .badge-none     { background:#f8fafc; color:#64748b; border:1px solid #e2e8f0; }
+    #chat-messages { scroll-behavior: smooth; }
+    ::-webkit-scrollbar { display: none; }
+    .recording { animation: pulse 1s infinite; background: #ef4444 !important; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+      50%       { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <div class="px-4 pt-10 pb-4 flex items-center gap-3 bg-white border-b border-gray-100">
+    <button onclick="window.location.href='/dashboard.html'" class="text-gray-400">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+      </svg>
+    </button>
+    <div class="w-9 h-9 rounded-xl flex items-center justify-center text-lg"
+      style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">🤖</div>
+    <div>
+      <p class="font-bold text-sm">DocVault Assistant</p>
+      <p class="text-gray-400 text-xs">Ask me anything about your documents</p>
+    </div>
+  </div>
+
+  <!-- Chat Messages -->
+  <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-4 pb-32 space-y-4">
+
+    <!-- Welcome bubble -->
+    <div class="flex gap-2 items-end">
+      <div class="w-7 h-7 rounded-xl flex items-center justify-center text-sm flex-shrink-0"
+        style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">🤖</div>
+      <div class="bubble-bot px-4 py-3 max-w-xs text-sm">
+        Hi! What would you like to do?<br><br>
+        <b>➕ Add item</b><br>
+        <span class="text-gray-400">"Passport bedroom ki drawer mein hai"</span><br>
+        <span class="text-gray-400">"Add my car insurance, expires Jan 2027"</span><br><br>
+        <b>🔍 Find item</b><br>
+        <span class="text-gray-400">"Where is my passport?"</span><br>
+        <span class="text-gray-400">"What's in the bedroom?"</span><br><br>
+        <b>⚠️ Expiry check</b><br>
+        <span class="text-gray-400">"What's expiring soon?"</span>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 pl-9" id="quick-chips">
+      <button onclick="quickSend('Add a document')" class="glass text-xs px-3 py-1.5 rounded-full text-indigo-600 font-medium border border-indigo-100">➕ Add item</button>
+      <button onclick="quickSend('Where is my passport?')" class="glass text-xs px-3 py-1.5 rounded-full text-gray-600 font-medium">🔍 Find doc</button>
+      <button onclick="quickSend('What is expiring soon?')" class="glass text-xs px-3 py-1.5 rounded-full text-gray-600 font-medium">⚠️ Expiring</button>
+      <button onclick="quickSend('What is in the bedroom?')" class="glass text-xs px-3 py-1.5 rounded-full text-gray-600 font-medium">📦 By location</button>
+    </div>
+
+  </div>
+
+  <!-- Input Bar -->
+  <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3">
+    <div class="flex gap-2 items-end">
+      <div class="flex-1 glass rounded-2xl px-4 py-3 flex items-center gap-2">
+        <textarea id="msg-input" rows="1" placeholder="Ask or tell me about your documents..."
+          class="flex-1 bg-transparent text-sm resize-none outline-none max-h-24"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"
+          oninput="autoResize(this)"></textarea>
+      </div>
+      <button id="mic-btn"
+        class="w-11 h-11 rounded-xl flex items-center justify-center btn-primary flex-shrink-0">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4M12 3a4 4 0 014 4v4a4 4 0 11-8 0V7a4 4 0 014-4z"/>
+        </svg>
+      </button>
+      <button onclick="sendMessage()"
+        class="w-11 h-11 rounded-xl flex items-center justify-center btn-primary flex-shrink-0">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = '/index.html';
+
+    let sessionId = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordingStart = null;
+    let isRecording = false;
+
+    function authHeaders() {
+      return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 96) + 'px';
+    }
+
+    function quickSend(text) {
+      document.getElementById('quick-chips')?.remove();
+      document.getElementById('msg-input').value = text;
+      sendMessage();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('msg-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendBubble('user', text);
+      input.value = '';
+      input.style.height = 'auto';
+
+      appendTyping();
+
+      try {
+        const res = await fetch(`${API}/assistant/chat`, {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ message: text, session_id: sessionId })
+        });
+        const data = await res.json();
+        removeTyping();
+
+        sessionId = data.session_id || sessionId;
+
+        if (data.status === 'incomplete') {
+          appendBubble('bot', data.message);
+        } else if (data.status === 'saved') {
+          appendBubble('bot', data.message);
+          if (data.document) appendDocCard(data.document);
+          sessionId = null;
+        } else if (data.status === 'found') {
+          const count = data.count || 0;
+          if (count === 0) {
+            appendBubble('bot', "🤷 No documents found.");
+          } else {
+            appendBubble('bot', `Found ${count} document${count > 1 ? 's' : ''}:`);
+            (data.documents || []).forEach(doc => appendDocCard(doc));
+          }
+          sessionId = null;
+        } else if (data.status === 'unknown') {
+          appendBubble('bot', data.message || "I didn't understand. Try again.");
+          sessionId = null;
+        } else {
+          appendBubble('bot', data.message || JSON.stringify(data));
+        }
+      } catch(e) {
+        removeTyping();
+        appendBubble('bot', '❌ Something went wrong. Try again.');
+      }
+
+      scrollBottom();
+    }
+
+    function appendBubble(type, text) {
+      const msgs = document.getElementById('chat-messages');
+      const isUser = type === 'user';
+      const div = document.createElement('div');
+      div.className = `flex gap-2 items-end ${isUser ? 'flex-row-reverse' : ''}`;
+      div.innerHTML = `
+        ${!isUser ? `<div class="w-7 h-7 rounded-xl flex items-center justify-center text-sm flex-shrink-0"
+          style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">🤖</div>` : ''}
+        <div class="${isUser ? 'bubble-user' : 'bubble-bot'} px-4 py-3 max-w-xs text-sm whitespace-pre-wrap">${text}</div>`;
+      msgs.appendChild(div);
+      scrollBottom();
+    }
+
+    function appendDocCard(doc) {
+      const msgs = document.getElementById('chat-messages');
+      const days = doc.days_until_expiry;
+      let badgeCls = 'badge-none', badgeText = 'No expiry';
+      if (days !== null && days !== undefined) {
+        if (days < 0)    { badgeCls = 'badge-critical'; badgeText = 'Expired'; }
+        else if (days <= 7)  { badgeCls = 'badge-critical'; badgeText = `${days}d left`; }
+        else if (days <= 30) { badgeCls = 'badge-warning';  badgeText = `${days}d left`; }
+        else                 { badgeCls = 'badge-ok';       badgeText = `${days}d left`; }
+      }
+
+      const div = document.createElement('div');
+      div.className = 'flex justify-start pl-9';
+      div.innerHTML = `
+        <div class="doc-card w-64" onclick="window.location.href='/document.html?id=${doc.id}'">
+          <div class="flex justify-between items-start">
+            <p class="text-sm font-semibold flex-1 pr-2 truncate">${doc.name}</p>
+            <span class="text-xs px-2 py-0.5 rounded-full font-medium border ${badgeCls}">${badgeText}</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">${doc.type_name || 'Document'}${doc.location_display_name ? ' · ' + doc.location_display_name : ''}</p>
+        </div>`;
+      msgs.appendChild(div);
+      scrollBottom();
+    }
+
+    function appendTyping() {
+      const msgs = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.id = 'typing-indicator';
+      div.className = 'flex gap-2 items-end';
+      div.innerHTML = `
+        <div class="w-7 h-7 rounded-xl flex items-center justify-center text-sm"
+          style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">🤖</div>
+        <div class="bubble-bot px-4 py-3">
+          <div class="flex gap-1">
+            <div class="w-2 h-2 rounded-full bg-gray-300 animate-bounce" style="animation-delay:0s"></div>
+            <div class="w-2 h-2 rounded-full bg-gray-300 animate-bounce" style="animation-delay:0.2s"></div>
+            <div class="w-2 h-2 rounded-full bg-gray-300 animate-bounce" style="animation-delay:0.4s"></div>
+          </div>
+        </div>`;
+      msgs.appendChild(div);
+      scrollBottom();
+    }
+
+    function removeTyping() {
+      document.getElementById('typing-indicator')?.remove();
+    }
+
+    function scrollBottom() {
+      const msgs = document.getElementById('chat-messages');
+      setTimeout(() => msgs.scrollTop = msgs.scrollHeight, 50);
+    }
+
+    const micBtn = document.getElementById('mic-btn');
+
+    micBtn.addEventListener('click', async () => {
+      if (isRecording) {
+        // STOP recording
+        mediaRecorder.stop();
+        micBtn.classList.remove('recording');
+        micBtn.innerHTML = `<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4M12 3a4 4 0 014 4v4a4 4 0 11-8 0V7a4 4 0 014-4z"/>
+        </svg>`;
+        isRecording = false;
+      } else {
+        // START recording
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioChunks = [];
+          recordingStart = Date.now();
+
+          mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) audioChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = async () => {
+            stream.getTracks().forEach(t => t.stop());
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            await sendAudioToSarvam(audioBlob);
+          };
+
+          mediaRecorder.start();
+          isRecording = true;
+          micBtn.classList.add('recording');
+          micBtn.innerHTML = `⏹️`;
+
+        } catch (err) {
+          alert('Microphone access denied');
+        }
+      }
+    });
+
+    async function sendAudioToSarvam(audioBlob) {
+      micBtn.disabled = true;
+      micBtn.innerHTML = `⏳`;
+
+      try {
+        const formData = new FormData();
+        formData.append('audio', audioBlob, 'recording.webm');
+
+        const res = await fetch('/api/stt', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (data.transcript) {
+          document.getElementById('msg-input').value = data.transcript;
+          autoResize(document.getElementById('msg-input'));
+          sendMessage();
+        } else {
+          alert('Could not understand. Please try again.');
+        }
+
+      } catch (err) {
+        console.error('STT error', err);
+        alert('Voice recognition failed. Try typing instead.');
+      } finally {
+        micBtn.disabled = false;
+        micBtn.innerHTML = `<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4M12 3a4 4 0 014 4v4a4 4 0 11-8 0V7a4 4 0 014-4z"/>
+        </svg>`;
+        isRecording = false;
+      }
+    }
+  </script>
+</body>
+</html>

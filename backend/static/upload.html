@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocVault — Upload</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f5f5f7; color: #1a1a1a; }
+    .glass { background: #ffffff; border: 1px solid #e5e7eb; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+    input, select, textarea { background: #f9fafb; border: 1px solid #e5e7eb; color: #1a1a1a; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #6366f1; background: #fff; }
+    select option { background: #fff; color: #1a1a1a; }
+    .field-label { font-size: 0.7rem; font-weight: 600; color: #6b7280; letter-spacing: 0.05em; margin-bottom: 4px; display: block; }
+    .field-value { font-size: 0.95rem; color: #1a1a1a; font-weight: 500; }
+    .section-title { font-size: 0.75rem; font-weight: 700; color: #6366f1; letter-spacing: 0.08em; margin: 16px 0 8px; text-transform: uppercase; }
+    .item-row { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+    ::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Header -->
+  <div class="px-4 pt-10 pb-4 flex items-center gap-3">
+    <button onclick="window.location.href='/dashboard.html'" class="text-gray-400">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+      </svg>
+    </button>
+    <h1 class="text-xl font-bold">Add Document</h1>
+  </div>
+
+  <!-- STEP 1: File Pick -->
+  <div id="step-pick" class="px-4">
+    <div onclick="document.getElementById('file-input').click()"
+      class="glass rounded-2xl p-8 text-center cursor-pointer border-2 border-dashed border-indigo-300 hover:border-indigo-500 transition-all">
+      <div class="text-5xl mb-3">📄</div>
+      <p class="font-semibold text-gray-800">Tap to select file</p>
+      <p class="text-gray-400 text-sm mt-1">JPG, PNG or PDF supported</p>
+    </div>
+    <input id="file-input" type="file" accept="image/*,.pdf" class="hidden" onchange="onFileSelected(event)"/>
+
+    <div id="file-preview" class="hidden mt-4 glass rounded-2xl p-4 flex items-center gap-3">
+      <div class="text-3xl" id="file-icon">📄</div>
+      <div class="flex-1 min-w-0">
+        <p id="file-name" class="text-sm font-medium truncate"></p>
+        <p id="file-size" class="text-gray-400 text-xs mt-0.5"></p>
+      </div>
+      <button onclick="clearFile()" class="text-gray-400 hover:text-red-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <button id="scan-btn" onclick="startScan()"
+      class="hidden btn-primary w-full mt-4 py-3.5 rounded-xl text-white font-semibold text-base transition-all active:scale-95">
+      🔍 Upload & Scan
+    </button>
+  </div>
+
+  <!-- STEP 2: Scanning -->
+  <div id="step-scanning" class="hidden px-4 text-center mt-20">
+    <div class="text-6xl mb-6 animate-bounce">🤖</div>
+    <p class="text-lg font-semibold">Scanning document...</p>
+    <p class="text-gray-400 text-sm mt-2">AI is extracting details</p>
+    <div class="mt-6 flex justify-center gap-1">
+      <div class="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style="animation-delay:0s"></div>
+      <div class="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style="animation-delay:0.2s"></div>
+      <div class="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style="animation-delay:0.4s"></div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Dynamic Edit Form -->
+  <div id="step-review" class="hidden px-4">
+    <div class="glass rounded-2xl p-3 mb-4 flex items-center gap-2">
+      <span class="text-green-500">✅</span>
+      <p class="text-sm text-gray-600">AI scan complete — review and edit if needed</p>
+    </div>
+
+    <!-- Common Fields -->
+    <div class="glass rounded-2xl p-4 mb-3">
+      <div class="mb-3">
+        <label class="field-label">DOCUMENT NAME</label>
+        <div class="flex gap-2">
+          <input id="f-name" type="text" class="flex-1 rounded-xl px-3 py-2.5 text-sm"/>
+          <button onclick="startVoice('f-name')" class="glass rounded-xl px-3 flex items-center text-indigo-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4M12 3a4 4 0 014 4v4a4 4 0 11-8 0V7a4 4 0 014-4z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="field-label">DOCUMENT TYPE</label>
+          <select id="f-type" class="w-full rounded-xl px-3 py-2.5 text-sm" onchange="onTypeChange()"></select>
+        </div>
+        <div>
+          <label class="field-label">EXPIRY DATE</label>
+          <input id="f-expiry" type="date" class="w-full rounded-xl px-3 py-2.5 text-sm"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Fields Container -->
+    <div id="dynamic-fields" class="glass rounded-2xl p-4 mb-3"></div>
+
+    <!-- Location + Notes -->
+    <div class="glass rounded-2xl p-4 mb-3">
+      <div class="mb-3">
+        <label class="field-label">LOCATION (optional)</label>
+        <select id="f-location" class="w-full rounded-xl px-3 py-2.5 text-sm">
+          <option value="">— No location —</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">ADDITIONAL NOTES</label>
+        <div class="flex gap-2">
+          <textarea id="f-notes" rows="2" class="flex-1 rounded-xl px-3 py-2.5 text-sm resize-none"></textarea>
+          <button onclick="startVoice('f-notes')" class="glass rounded-xl px-3 flex items-center text-indigo-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4M12 3a4 4 0 014 4v4a4 4 0 11-8 0V7a4 4 0 014-4z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <p id="save-error" class="text-red-500 text-xs mb-3 hidden"></p>
+    <button onclick="saveDocument()"
+      class="btn-primary w-full py-3.5 rounded-xl text-white font-semibold text-base transition-all active:scale-95 mb-4">
+      <span id="save-btn-text">💾 Save Document</span>
+    </button>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around py-3 px-4">
+    <button onclick="window.location.href='/dashboard.html'" class="flex flex-col items-center gap-1">
+      <svg class="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span class="text-gray-400 text-xs">Home</span>
+    </button>
+    <button class="flex flex-col items-center gap-1">
+      <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+      <span class="text-indigo-500 text-xs font-medium">Upload</span>
+    </button>
+    <button onclick="window.location.href='/locations.html'" class="flex flex-col items-center gap-1">
+      <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+      <span class="text-gray-400 text-xs">Locations</span>
+    </button>
+    <button onclick="window.location.href='/profile.html'" class="flex flex-col items-center gap-1">
+      <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+      </svg>
+      <span class="text-gray-400 text-xs">Profile</span>
+    </button>
+  </nav>
+
+  <script>
+    const API = '';
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = '/index.html';
+
+    let selectedFile = null;
+    let documentTypes = [];
+    let locations = [];
+    let createdDocId = null;
+    let ocrData = {};
+
+    function authHeaders() {
+      return { 'Authorization': `Bearer ${token}` };
+    }
+
+    async function loadMeta() {
+      const [typesRes, locsRes] = await Promise.all([
+        fetch(`${API}/document-types/`, { headers: authHeaders() }),
+        fetch(`${API}/locations/`, { headers: authHeaders() })
+      ]);
+      documentTypes = await typesRes.json();
+      locations = await locsRes.json();
+
+      const typeSelect = document.getElementById('f-type');
+      documentTypes.forEach(t => {
+        typeSelect.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+      });
+
+      const locSelect = document.getElementById('f-location');
+      locations.forEach(l => {
+        locSelect.innerHTML += `<option value="${l.id}">${l.display_name}</option>`;
+      });
+    }
+
+    function onFileSelected(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      document.getElementById('file-name').textContent = file.name;
+      document.getElementById('file-size').textContent = (file.size / 1024).toFixed(1) + ' KB';
+      document.getElementById('file-icon').textContent = file.type.includes('pdf') ? '📋' : '🖼️';
+      document.getElementById('file-preview').classList.remove('hidden');
+      document.getElementById('scan-btn').classList.remove('hidden');
+    }
+
+    function clearFile() {
+      selectedFile = null;
+      document.getElementById('file-input').value = '';
+      document.getElementById('file-preview').classList.add('hidden');
+      document.getElementById('scan-btn').classList.add('hidden');
+    }
+
+    async function startScan() {
+      if (!selectedFile) return;
+      document.getElementById('step-pick').classList.add('hidden');
+      document.getElementById('step-scanning').classList.remove('hidden');
+
+      try {
+        const firstType = documentTypes[0]?.id;
+        const createRes = await fetch(`${API}/documents/`, {
+          method: 'POST',
+          headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: 'Scanning...', type_id: firstType, is_incomplete: true })
+        });
+        const createText = await createRes.text();
+        let created;
+        try { created = JSON.parse(createText); } catch(e) { throw new Error('Server error: ' + createText.substring(0,100)); }
+        if (!createRes.ok) throw new Error(created.detail || 'Failed to create document');
+        createdDocId = created.id;
+
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        const uploadRes = await fetch(`${API}/files/upload/${createdDocId}?run_ocr=true`, {
+          method: 'POST',
+          headers: authHeaders(),
+          body: formData
+        });
+        const uploadText = await uploadRes.text();
+        let uploadData;
+        try { uploadData = JSON.parse(uploadText); } catch(e) { throw new Error('OCR error: ' + uploadText.substring(0,100)); }
+        if (!uploadRes.ok) throw new Error(uploadData.detail || 'Upload failed');
+
+        ocrData = uploadData.ocr_extracted || {};
+        populateForm(ocrData);
+
+      } catch (e) {
+        alert('Error: ' + e.message);
+        document.getElementById('step-scanning').classList.add('hidden');
+        document.getElementById('step-pick').classList.remove('hidden');
+      }
+    }
+
+    function populateForm(ocr) {
+      const fields = ocr.fields || {};
+
+      // Common fields
+      document.getElementById('f-name').value = ocr.document_name || selectedFile.name;
+      if (ocr.expiry_date) document.getElementById('f-expiry').value = ocr.expiry_date;
+      document.getElementById('f-notes').value = ocr.notes || '';
+
+      // Match document type
+      let detectedType = ocr.document_type || '';
+      if (detectedType) {
+        const matched = documentTypes.find(t =>
+          t.name.toLowerCase().includes(detectedType.toLowerCase()) ||
+          detectedType.toLowerCase().includes(t.name.toLowerCase())
+        );
+        if (matched) document.getElementById('f-type').value = matched.id;
+      }
+
+      // Render dynamic fields
+      renderDynamicFields(detectedType, fields);
+
+      document.getElementById('step-scanning').classList.add('hidden');
+      document.getElementById('step-review').classList.remove('hidden');
+    }
+
+    function onTypeChange() {
+      const selected = document.getElementById('f-type');
+      const typeName = selected.options[selected.selectedIndex]?.text || '';
+      renderDynamicFields(typeName, ocrData.fields || {});
+    }
+
+    function renderDynamicFields(docType, fields) {
+      const container = document.getElementById('dynamic-fields');
+      const type = docType.toLowerCase();
+
+      if (type.includes('invoice') || type.includes('bill')) {
+        container.innerHTML = `
+          <p class="section-title">📋 Invoice Details</p>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            ${field('invoice_number', 'INVOICE NO', fields.invoice_number)}
+            ${field('invoice_date', 'INVOICE DATE', fields.invoice_date, 'date')}
+          </div>
+          <p class="section-title">🏢 Parties</p>
+          <div class="mb-2">${field('seller_name', 'SELLER NAME', fields.seller_name)}</div>
+          <div class="mb-2">${field('seller_address', 'SELLER ADDRESS', fields.seller_address)}</div>
+          <div class="mb-2">${field('seller_gstin', 'SELLER GSTIN', fields.seller_gstin)}</div>
+          <div class="mb-2">${field('buyer_name', 'BUYER NAME', fields.buyer_name)}</div>
+          <div class="mb-2">${field('buyer_address', 'BUYER ADDRESS', fields.buyer_address)}</div>
+          <div class="mb-2">${field('buyer_gstin', 'BUYER GSTIN', fields.buyer_gstin)}</div>
+          <div class="mb-3">${field('place_of_supply', 'PLACE OF SUPPLY', fields.place_of_supply)}</div>
+          <p class="section-title">📦 Items</p>
+          <div id="items-container">
+            ${renderItems(fields.items || [])}
+          </div>
+          <p class="section-title">💰 Amounts</p>
+          <div class="grid grid-cols-3 gap-2">
+            ${field('subtotal', 'SUBTOTAL', fields.subtotal)}
+            ${field('tax_amount', 'TAX', fields.tax_amount)}
+            ${field('total_amount', 'TOTAL ₹', fields.total_amount)}
+          </div>`;
+
+      } else if (type.includes('warranty')) {
+        container.innerHTML = `
+          <p class="section-title">🛡️ Warranty Details</p>
+          <div class="mb-2">${field('product_name', 'PRODUCT NAME', fields.product_name)}</div>
+          <div class="grid grid-cols-2 gap-3 mb-2">
+            ${field('model_number', 'MODEL NO', fields.model_number)}
+            ${field('serial_number', 'SERIAL NO', fields.serial_number)}
+          </div>
+          <div class="grid grid-cols-2 gap-3 mb-2">
+            ${field('purchase_date', 'PURCHASE DATE', fields.purchase_date, 'date')}
+            ${field('warranty_period', 'WARRANTY PERIOD', fields.warranty_period)}
+          </div>
+          <div class="mb-2">${field('seller_name', 'SELLER / STORE', fields.seller_name)}</div>`;
+
+      } else if (type.includes('insurance')) {
+        container.innerHTML = `
+          <p class="section-title">📜 Insurance Details</p>
+          <div class="mb-2">${field('policy_number', 'POLICY NUMBER', fields.policy_number)}</div>
+          <div class="mb-2">${field('insurer', 'INSURANCE COMPANY', fields.insurer)}</div>
+          <div class="mb-2">${field('insured_name', 'INSURED NAME', fields.insured_name)}</div>
+          <div class="grid grid-cols-2 gap-3 mb-2">
+            ${field('start_date', 'START DATE', fields.start_date, 'date')}
+            ${field('end_date', 'END DATE', fields.end_date, 'date')}
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            ${field('sum_insured', 'SUM INSURED ₹', fields.sum_insured)}
+            ${field('premium', 'PREMIUM ₹', fields.premium)}
+          </div>`;
+
+      } else if (type.includes('medical')) {
+        container.innerHTML = `
+          <p class="section-title">🏥 Medical Details</p>
+          <div class="grid grid-cols-2 gap-3 mb-2">
+            ${field('patient_name', 'PATIENT', fields.patient_name)}
+            ${field('doctor_name', 'DOCTOR', fields.doctor_name)}
+          </div>
+          <div class="mb-2">${field('hospital', 'HOSPITAL', fields.hospital)}</div>
+          <div class="mb-2">${field('diagnosis', 'DIAGNOSIS', fields.diagnosis)}</div>
+          <div class="grid grid-cols-2 gap-3">
+            ${field('date', 'DATE', fields.date, 'date')}
+            ${field('amount', 'AMOUNT ₹', fields.amount)}
+          </div>`;
+
+      } else if (type.includes('vehicle')) {
+        container.innerHTML = `
+          <p class="section-title">🚗 Vehicle Details</p>
+          <div class="grid grid-cols-2 gap-3 mb-2">
+            ${field('vehicle_number', 'VEHICLE NO', fields.vehicle_number)}
+            ${field('make_model', 'MAKE/MODEL', fields.make_model)}
+          </div>
+          <div class="mb-2">${field('owner_name', 'OWNER NAME', fields.owner_name)}</div>
+          <div class="grid grid-cols-2 gap-3">
+            ${field('insurance_expiry', 'INSURANCE EXPIRY', fields.insurance_expiry, 'date')}
+            ${field('fitness_expiry', 'FITNESS EXPIRY', fields.fitness_expiry, 'date')}
+          </div>`;
+
+      } else if (type.includes('passport') || type.includes('license')) {
+        container.innerHTML = `
+          <p class="section-title">🪪 ID Details</p>
+          <div class="mb-2">${field('full_name', 'FULL NAME', fields.full_name)}</div>
+          <div class="grid grid-cols-2 gap-3 mb-2">
+            ${field('number', 'DOC NUMBER', fields.number)}
+            ${field('dob', 'DATE OF BIRTH', fields.dob, 'date')}
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            ${field('issue_date', 'ISSUE DATE', fields.issue_date, 'date')}
+            ${field('issued_by', 'ISSUED BY', fields.issued_by)}
+          </div>`;
+
+      } else {
+        container.innerHTML = `<p class="text-gray-400 text-sm text-center py-2">Generic document — add details in notes below</p>`;
+      }
+    }
+
+    function field(id, label, value, type = 'text') {
+      return `<div>
+        <label class="field-label">${label}</label>
+        <input id="df-${id}" type="${type}" value="${value ?? ''}"
+          class="w-full rounded-xl px-3 py-2.5 text-sm"/>
+      </div>`;
+    }
+
+    function renderItems(items) {
+      if (!items || !items.length) {
+        return `<div class="item-row text-gray-400 text-sm text-center">No items extracted</div>`;
+      }
+      return items.map((item, i) => `
+        <div class="item-row">
+          <div class="flex justify-between items-start">
+            <p class="text-sm font-medium flex-1 pr-2">${item.description || 'Item ' + (i+1)}</p>
+            <p class="text-sm font-bold text-indigo-600 whitespace-nowrap">₹${item.amount ?? ''}</p>
+          </div>
+          ${item.qty ? `<p class="text-xs text-gray-400 mt-1">Qty: ${item.qty} × ₹${item.rate ?? ''}</p>` : ''}
+        </div>`).join('');
+    }
+
+    function collectStructuredData() {
+      const typeSelect = document.getElementById('f-type');
+      const typeName = typeSelect.options[typeSelect.selectedIndex]?.text?.toLowerCase() || '';
+      const data = { document_type: typeName };
+
+      const fieldIds = [
+        'invoice_number','invoice_date','seller_name','seller_address','seller_gstin',
+        'buyer_name','buyer_address','buyer_gstin','place_of_supply',
+        'subtotal','tax_amount','total_amount',
+        'product_name','model_number','serial_number','purchase_date','warranty_period',
+        'policy_number','insurer','insured_name','start_date','end_date','sum_insured','premium',
+        'patient_name','doctor_name','hospital','diagnosis','date','amount',
+        'vehicle_number','make_model','owner_name','insurance_expiry','fitness_expiry',
+        'full_name','number','dob','issue_date','issued_by'
+      ];
+
+      fieldIds.forEach(id => {
+        const el = document.getElementById(`df-${id}`);
+        if (el && el.value) data[id] = el.value;
+      });
+
+      // Keep original items from OCR
+      if (ocrData.fields?.items) data.items = ocrData.fields.items;
+
+      return data;
+    }
+
+    async function saveDocument() {
+      const name = document.getElementById('f-name').value.trim();
+      if (!name) return showSaveError('Document name is required');
+
+      document.getElementById('save-btn-text').textContent = 'Saving...';
+
+      const structured = collectStructuredData();
+
+      const payload = {
+        name,
+        type_id: document.getElementById('f-type').value,
+        expiry_date: document.getElementById('f-expiry').value || null,
+        location_id: document.getElementById('f-location').value || null,
+        notes: document.getElementById('f-notes').value || null,
+        is_incomplete: false,
+        structured_data: structured
+      };
+
+      try {
+        const res = await fetch(`${API}/documents/${createdDocId}`, {
+          method: 'PATCH',
+          headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Save failed');
+        window.location.href = '/dashboard.html';
+      } catch (e) {
+        showSaveError(e.message);
+        document.getElementById('save-btn-text').textContent = '💾 Save Document';
+      }
+    }
+
+    function showSaveError(msg) {
+      const el = document.getElementById('save-error');
+      el.textContent = msg; el.classList.remove('hidden');
+    }
+
+    let recognition = null;
+    function startVoice(fieldId) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Voice not supported on this browser');
+      if (recognition) recognition.stop();
+      recognition = new SR();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = false;
+      const field = document.getElementById(fieldId);
+      field.style.borderColor = '#6366f1';
+      field.placeholder = '🎤 Listening...';
+      recognition.onresult = (e) => {
+        field.value = e.results[0][0].transcript;
+        field.style.borderColor = '';
+        field.placeholder = '';
+      };
+      recognition.onerror = recognition.onend = () => {
+        field.style.borderColor = '';
+        field.placeholder = '';
+      };
+      recognition.start();
+    }
+
+    loadMeta();
+  </script>
+</body>
+</html>

@@ -10,7 +10,7 @@ python-multipart
 pydantic-settings
 httpx
 openai
-google-generativeai
+google-genai
 cryptography
 apscheduler
 boto3

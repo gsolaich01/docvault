@@ -11,6 +11,7 @@ from app.models.document import Document
 from app.models.document_type import DocumentType
 from app.models.location import Location
 from app.services.nlp import parse_intent
+from app.services.usage import log_usage
 from app.schemas.document import DocumentWithDetails
 from app.api.documents import enrich_document
 import redis
@@ -25,6 +26,7 @@ SESSION_TTL = 600  # 10 minutes
 class AssistantMessage(BaseModel):
     message: str
     session_id: Optional[str] = None
+    stt_seconds: Optional[float] = 0   # frontend sends recording duration
 
 def get_session(session_id: str) -> dict:
     data = r.get(f"session:{session_id}")
@@ -45,7 +47,30 @@ def chat(
     session_id = payload.session_id or str(uuid4())
     context = get_session(session_id)
 
-    parsed = parse_intent(payload.message, context.get("collected"))
+    # Log Sarvam STT if voice was used
+    if payload.stt_seconds and payload.stt_seconds > 0:
+        log_usage(
+            db=db,
+            user_id=str(current_user.id),
+            family_group_id=str(current_user.family_group_id) if current_user.family_group_id else None,
+            subscription_id=str(current_user.subscription_id) if current_user.subscription_id else None,
+            service="sarvam",
+            action="stt",
+            stt_seconds=int(payload.stt_seconds)
+        )
+
+    parsed, input_tokens, output_tokens = parse_intent(payload.message, context.get("collected"))
+
+    log_usage(
+        db=db,
+        user_id=str(current_user.id),
+        family_group_id=str(current_user.family_group_id) if current_user.family_group_id else None,
+        subscription_id=str(current_user.subscription_id) if current_user.subscription_id else None,
+        service="gpt",
+        action="chat",
+        input_tokens=input_tokens,
+        output_tokens=output_tokens
+    )
 
     # Merge newly parsed fields into context
     collected = context.get("collected", {})

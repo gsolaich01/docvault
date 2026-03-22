@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocVault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f5f5f7; color: #1a1a1a; }
+    .glass { background: #ffffff; border: 1px solid #e5e7eb; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+    .btn-primary:active { opacity: 0.85; }
+    input, select, textarea {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      color: #1a1a1a;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #6366f1;
+      background: #fff;
+    }
+    select option { background: #fff; color: #1a1a1a; }
+    .text-white { color: #1a1a1a !important; }
+    .text-gray-400 { color: #6b7280 !important; }
+    .text-gray-500 { color: #9ca3af !important; }
+    .text-indigo-400 { color: #6366f1 !important; }
+    .text-yellow-400 { color: #d97706 !important; }
+    .badge-critical { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .badge-warning  { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+    .badge-ok       { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .badge-none     { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+    nav.fixed { background: #ffffff; border-top: 1px solid #e5e7eb; }
+    ::-webkit-scrollbar { display: none; }
+    .otp-input { letter-spacing: 0.4em; font-size: 1.5rem; text-align: center; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center px-4">
+
+  <div class="w-full max-w-sm">
+
+    <!-- Logo -->
+    <div class="text-center mb-10">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl btn-primary mb-4">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0121 9.414V19a2 2 0 01-2 2z"/>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-white">DocVault</h1>
+      <p class="text-gray-400 text-sm mt-1">Your personal document safe</p>
+    </div>
+
+    <!-- Phone Step -->
+    <div id="step-phone" class="glass rounded-2xl p-6">
+      <h2 class="text-white font-semibold text-lg mb-1">Welcome back</h2>
+      <p class="text-gray-400 text-sm mb-6">Enter your phone number to continue</p>
+
+      <label class="text-gray-400 text-xs font-medium mb-2 block">PHONE NUMBER</label>
+      <div class="flex gap-2 mb-6">
+        <span class="glass rounded-xl px-3 flex items-center text-gray-300 text-sm">+91</span>
+        <input id="phone-input" type="tel" maxlength="10" placeholder="98765 43210"
+          class="flex-1 glass rounded-xl px-4 py-3 text-white text-base border border-transparent transition-colors bg-transparent"
+          oninput="this.value=this.value.replace(/\D/g,'')"/>
+      </div>
+
+      <button onclick="sendOTP()"
+        class="btn-primary w-full py-3.5 rounded-xl text-white font-semibold text-base transition-all active:scale-95">
+        <span id="send-btn-text">Send OTP</span>
+      </button>
+
+      <p id="phone-error" class="text-red-400 text-xs mt-3 text-center hidden"></p>
+    </div>
+
+    <!-- OTP Step -->
+    <div id="step-otp" class="glass rounded-2xl p-6 hidden">
+      <button onclick="goBack()" class="text-gray-400 text-sm mb-4 flex items-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Change number
+      </button>
+
+      <h2 class="text-white font-semibold text-lg mb-1">Enter OTP</h2>
+      <p class="text-gray-400 text-sm mb-6">Sent to <span id="phone-display" class="text-indigo-400"></span></p>
+
+      <label class="text-gray-400 text-xs font-medium mb-2 block">6-DIGIT OTP</label>
+      <input id="otp-input" type="tel" maxlength="6" placeholder="······"
+        class="otp-input w-full glass rounded-xl px-4 py-3 text-white border border-transparent transition-colors bg-transparent mb-6"
+        oninput="this.value=this.value.replace(/\D/g,''); if(this.value.length===6) verifyOTP()"/>
+
+      <button onclick="verifyOTP()"
+        class="btn-primary w-full py-3.5 rounded-xl text-white font-semibold text-base transition-all active:scale-95">
+        <span id="verify-btn-text">Verify & Login</span>
+      </button>
+
+      <p id="otp-error" class="text-red-400 text-xs mt-3 text-center hidden"></p>
+
+      <button onclick="resendOTP()" id="resend-btn"
+        class="w-full text-center text-gray-500 text-sm mt-4 hidden">
+        Resend OTP
+      </button>
+      <p id="resend-timer" class="text-center text-gray-500 text-sm mt-4"></p>
+    </div>
+
+  </div>
+
+  <script>
+    const API = '';  // same origin — FastAPI serves this
+    let currentPhone = '';
+    let resendTimeout;
+
+    async function sendOTP() {
+      const phone = document.getElementById('phone-input').value.trim();
+      if (phone.length !== 10) return showError('phone-error', 'Enter a valid 10-digit number');
+
+      setBtnLoading('send-btn-text', 'Sending...');
+      hideError('phone-error');
+
+      try {
+        const res = await fetch(`${API}/auth/send-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: '+91' + phone })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to send OTP');
+
+        currentPhone = '+91' + phone;
+        document.getElementById('phone-display').textContent = currentPhone;
+        document.getElementById('step-phone').classList.add('hidden');
+        document.getElementById('step-otp').classList.remove('hidden');
+        startResendTimer(30);
+      } catch (e) {
+        showError('phone-error', e.message);
+      } finally {
+        setBtnLoading('send-btn-text', 'Send OTP');
+      }
+    }
+
+    async function verifyOTP() {
+      const otp = document.getElementById('otp-input').value.trim();
+      if (otp.length !== 6) return showError('otp-error', 'Enter the 6-digit OTP');
+
+      setBtnLoading('verify-btn-text', 'Verifying...');
+      hideError('otp-error');
+
+      try {
+        const res = await fetch(`${API}/auth/verify-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: currentPhone, otp })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Invalid OTP');
+
+        localStorage.setItem('token', data.access_token);
+        localStorage.setItem('user', JSON.stringify(data.user || {}));
+        window.location.href = '/dashboard.html';
+      } catch (e) {
+        showError('otp-error', e.message);
+      } finally {
+        setBtnLoading('verify-btn-text', 'Verify & Login');
+      }
+    }
+
+    async function resendOTP() {
+      document.getElementById('otp-input').value = '';
+      document.getElementById('resend-btn').classList.add('hidden');
+      await sendOTP();
+      startResendTimer(30);
+    }
+
+    function goBack() {
+      document.getElementById('step-otp').classList.add('hidden');
+      document.getElementById('step-phone').classList.remove('hidden');
+      clearTimeout(resendTimeout);
+    }
+
+    function startResendTimer(seconds) {
+      const timer = document.getElementById('resend-timer');
+      const btn = document.getElementById('resend-btn');
+      btn.classList.add('hidden');
+      let s = seconds;
+      const interval = setInterval(() => {
+        timer.textContent = `Resend in ${s}s`;
+        s--;
+        if (s < 0) {
+          clearInterval(interval);
+          timer.textContent = '';
+          btn.classList.remove('hidden');
+        }
+      }, 1000);
+    }
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function hideError(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function setBtnLoading(id, text) {
+      document.getElementById(id).textContent = text;
+    }
+
+    // Redirect if already logged in
+    if (localStorage.getItem('token')) window.location.href = '/dashboard.html';
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocVault — Document</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f5f5f7; color: #1a1a1a; }
+    .glass { background: #ffffff; border: 1px solid #e5e7eb; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+    .field-label { font-size: 0.68rem; font-weight: 600; color: #9ca3af; letter-spacing: 0.05em; }
+    .field-value { font-size: 0.95rem; color: #1a1a1a; font-weight: 500; margin-top: 2px; }
+    .section-title { font-size: 0.7rem; font-weight: 700; color: #6366f1; letter-spacing: 0.08em; text-transform: uppercase; margin: 16px 0 10px; }
+    .item-row { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+    .badge-critical { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .badge-warning  { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+    .badge-ok       { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .badge-none     { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+    ::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+
+  <!-- Header -->
+  <div class="px-4 pt-10 pb-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <button onclick="window.location.href='/dashboard.html'" class="text-gray-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+      </button>
+      <h1 id="doc-title" class="text-lg font-bold truncate max-w-xs">Document</h1>
+    </div>
+    <button onclick="confirmDelete()" class="text-red-400 p-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading" class="px-4">
+    <div class="glass rounded-2xl p-4 animate-pulse h-32 mb-3"></div>
+    <div class="glass rounded-2xl p-4 animate-pulse h-48 mb-3"></div>
+  </div>
+
+  <!-- Content -->
+  <div id="content" class="hidden px-4">
+
+    <!-- Expiry Badge + Meta -->
+    <div class="glass rounded-2xl p-4 mb-3">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <p class="field-label">DOCUMENT TYPE</p>
+          <p id="d-type" class="field-value"></p>
+        </div>
+        <span id="d-badge" class="text-xs px-3 py-1 rounded-full font-semibold border flex-shrink-0"></span>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <p class="field-label">EXPIRY DATE</p>
+          <p id="d-expiry" class="field-value">—</p>
+        </div>
+        <div>
+          <p class="field-label">LOCATION</p>
+          <p id="d-location" class="field-value">—</p>
+        </div>
+      </div>
+      <div id="d-notes-section" class="hidden mt-3">
+        <p class="field-label">NOTES</p>
+        <p id="d-notes" class="field-value text-sm text-gray-500"></p>
+      </div>
+    </div>
+
+    <!-- File Viewer -->
+    <div id="file-section" class="glass rounded-2xl p-4 mb-3 hidden">
+      <p class="section-title">📎 Attached File</p>
+      <div id="file-viewer"></div>
+      <div class="flex gap-2 mt-3">
+        <button onclick="downloadFile()"
+          class="btn-primary flex-1 py-2.5 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Download
+        </button>
+        <button onclick="openFullscreen()"
+          class="glass flex-1 py-2.5 rounded-xl text-gray-700 text-sm font-semibold flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+          </svg>
+          Open Full
+        </button>
+      </div>
+    </div>
+
+    <!-- Structured Data -->
+    <div id="structured-section" class="glass rounded-2xl p-4 mb-3 hidden">
+      <div id="structured-content"></div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around py-3 px-4">
+    <button onclick="window.location.href='/dashboard.html'" class="flex flex-col items-center gap-1">
+      <svg class="w-5 h-5 text-indigo-500" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span class="text-indigo-500 text-xs font-medium">Home</span>
+    </button>
+    <button onclick="window.location.href='/upload.html'" class="flex flex-col items-center gap-1">
+      <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+      <span class="text-gray-400 text-xs">Upload</span>
+    </button>
+    <button onclick="window.location.href='/locations.html'" class="flex flex-col items-center gap-1">
+      <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+      <span class="text-gray-400 text-xs">Locations</span>
+    </button>
+    <button onclick="window.location.href='/profile.html'" class="flex flex-col items-center gap-1">
+      <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+      </svg>
+      <span class="text-gray-400 text-xs">Profile</span>
+    </button>
+  </nav>
+
+  <script>
+    const API = '';
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = '/index.html';
+
+    const params = new URLSearchParams(window.location.search);
+    const docId = params.get('id');
+    if (!docId) window.location.href = '/dashboard.html';
+
+    let docData = null;
+    let fileBlob = null;
+    let fileMime = null;
+
+    function authHeaders() {
+      return { 'Authorization': `Bearer ${token}` };
+    }
+
+    async function loadDocument() {
+      try {
+        const res = await fetch(`${API}/documents/${docId}`, { headers: authHeaders() });
+        if (res.status === 401) { localStorage.clear(); window.location.href = '/index.html'; return; }
+        docData = await res.json();
+        renderDocument(docData);
+
+        // Load file in background
+        loadFile();
+      } catch(e) {
+        console.error(e);
+      }
+    }
+
+    function renderDocument(doc) {
+      document.getElementById('doc-title').textContent = doc.name;
+      document.getElementById('d-type').textContent = doc.type_name || 'Document';
+
+      // Expiry badge
+      const badge = document.getElementById('d-badge');
+      const days = doc.days_until_expiry;
+      if (days === null || days === undefined) {
+        badge.textContent = 'No expiry'; badge.className += ' badge-none';
+      } else if (days < 0) {
+        badge.textContent = 'Expired'; badge.className += ' badge-critical';
+      } else if (days <= 7) {
+        badge.textContent = `${days}d left`; badge.className += ' badge-critical';
+      } else if (days <= 30) {
+        badge.textContent = `${days}d left`; badge.className += ' badge-warning';
+      } else {
+        badge.textContent = `${days}d left`; badge.className += ' badge-ok';
+      }
+
+      document.getElementById('d-expiry').textContent = doc.expiry_date
+        ? new Date(doc.expiry_date).toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'})
+        : '—';
+      document.getElementById('d-location').textContent = doc.location_display_name || '—';
+
+      if (doc.notes) {
+        document.getElementById('d-notes').textContent = doc.notes;
+        document.getElementById('d-notes-section').classList.remove('hidden');
+      }
+
+      // Structured data
+      if (doc.structured_data && Object.keys(doc.structured_data).length > 0) {
+        renderStructured(doc.structured_data);
+      }
+
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('content').classList.remove('hidden');
+    }
+
+    function renderStructured(s) {
+      const container = document.getElementById('structured-content');
+      const type = (s.document_type || '').toLowerCase();
+      let html = '';
+
+      if (type.includes('invoice') || type.includes('bill')) {
+        html += section('📋 Invoice Details', [
+          row('Invoice No', s.invoice_number),
+          row('Invoice Date', s.invoice_date),
+          row('Place of Supply', s.place_of_supply),
+        ]);
+        html += section('🏢 Seller', [
+          row('Name', s.seller_name),
+          row('Address', s.seller_address),
+          row('GSTIN', s.seller_gstin),
+        ]);
+        html += section('🏭 Buyer', [
+          row('Name', s.buyer_name),
+          row('Address', s.buyer_address),
+          row('GSTIN', s.buyer_gstin),
+        ]);
+        if (s.items?.length) {
+          html += `<p class="section-title">📦 Items</p>`;
+          s.items.forEach((item, i) => {
+            html += `<div class="item-row">
+              <div class="flex justify-between">
+                <p class="text-sm font-medium flex-1 pr-2">${item.description || 'Item '+(i+1)}</p>
+                <p class="text-sm font-bold text-indigo-600">₹${item.amount ?? ''}</p>
+              </div>
+              ${item.qty ? `<p class="text-xs text-gray-400 mt-1">Qty: ${item.qty} × ₹${item.rate ?? ''}</p>` : ''}
+            </div>`;
+          });
+        }
+        html += section('💰 Amounts', [
+          row('Subtotal', s.subtotal ? '₹' + s.subtotal : null),
+          row('Tax', s.tax_amount ? '₹' + s.tax_amount : null),
+          row('Total', s.total_amount ? '₹' + s.total_amount : null),
+        ]);
+
+      } else if (type.includes('warranty')) {
+        html += section('🛡️ Warranty', [
+          row('Product', s.product_name),
+          row('Model No', s.model_number),
+          row('Serial No', s.serial_number),
+          row('Purchase Date', s.purchase_date),
+          row('Warranty Period', s.warranty_period),
+          row('Seller', s.seller_name),
+        ]);
+      } else if (type.includes('insurance')) {
+        html += section('📜 Insurance', [
+          row('Policy No', s.policy_number),
+          row('Insurer', s.insurer),
+          row('Insured', s.insured_name),
+          row('Start Date', s.start_date),
+          row('End Date', s.end_date),
+          row('Sum Insured', s.sum_insured ? '₹' + s.sum_insured : null),
+          row('Premium', s.premium ? '₹' + s.premium : null),
+        ]);
+      } else if (type.includes('medical')) {
+        html += section('🏥 Medical', [
+          row('Patient', s.patient_name),
+          row('Doctor', s.doctor_name),
+          row('Hospital', s.hospital),
+          row('Diagnosis', s.diagnosis),
+          row('Date', s.date),
+          row('Amount', s.amount ? '₹' + s.amount : null),
+        ]);
+      } else if (type.includes('vehicle')) {
+        html += section('🚗 Vehicle', [
+          row('Vehicle No', s.vehicle_number),
+          row('Make/Model', s.make_model),
+          row('Owner', s.owner_name),
+          row('Insurance Expiry', s.insurance_expiry),
+          row('Fitness Expiry', s.fitness_expiry),
+        ]);
+      } else if (type.includes('passport') || type.includes('license')) {
+        html += section('🪪 ID Details', [
+          row('Name', s.full_name),
+          row('Number', s.number),
+          row('DOB', s.dob),
+          row('Issue Date', s.issue_date),
+          row('Issued By', s.issued_by),
+        ]);
+      }
+
+      if (html) {
+        container.innerHTML = html;
+        document.getElementById('structured-section').classList.remove('hidden');
+      }
+    }
+
+    function section(title, rows) {
+      const validRows = rows.filter(r => r);
+      if (!validRows.length) return '';
+      return `<p class="section-title">${title}</p>
+        <div class="grid grid-cols-2 gap-3 mb-1">${validRows.join('')}</div>`;
+    }
+
+    function row(label, value) {
+      if (!value) return '';
+      return `<div>
+        <p class="field-label">${label.toUpperCase()}</p>
+        <p class="field-value text-sm">${value}</p>
+      </div>`;
+    }
+
+    async function loadFile() {
+      try {
+        const res = await fetch(`${API}/files/view/${docId}`, { headers: authHeaders() });
+        if (!res.ok) return;
+        fileMime = res.headers.get('content-type') || 'image/jpeg';
+        fileBlob = await res.blob();
+
+        const url = URL.createObjectURL(fileBlob);
+        const viewer = document.getElementById('file-viewer');
+
+        if (fileMime.includes('pdf')) {
+          viewer.innerHTML = `<div class="text-center py-4">
+            <div class="text-4xl mb-2">📋</div>
+            <p class="text-sm text-gray-500">PDF Document</p>
+          </div>`;
+        } else {
+          viewer.innerHTML = `<img src="${url}" class="w-full rounded-xl object-contain max-h-64" onclick="openFullscreen()"/>`;
+        }
+        document.getElementById('file-section').classList.remove('hidden');
+      } catch(e) {
+        console.error('File load error:', e);
+      }
+    }
+
+    function downloadFile() {
+      if (!fileBlob) return;
+      const ext = fileMime?.includes('pdf') ? 'pdf' : fileMime?.includes('png') ? 'png' : 'jpg';
+      const url = URL.createObjectURL(fileBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${docData?.name || 'document'}.${ext}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function openFullscreen() {
+      if (!fileBlob) return;
+      const url = URL.createObjectURL(fileBlob);
+      window.open(url, '_blank');
+    }
+
+    async function confirmDelete() {
+      if (!confirm(`Delete "${docData?.name}"? This cannot be undone.`)) return;
+      try {
+        const res = await fetch(`${API}/documents/${docId}`, {
+          method: 'DELETE',
+          headers: authHeaders()
+        });
+        if (res.ok) window.location.href = '/dashboard.html';
+        else alert('Delete failed');
+      } catch(e) {
+        alert('Error: ' + e.message);
+      }
+    }
+
+    loadDocument();
+  </script>
+</body>
+</html>

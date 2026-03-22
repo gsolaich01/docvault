@@ -1,6 +1,9 @@
 from sqlalchemy.orm import Session
 from app.models.document_type import DocumentType
 from uuid import uuid4
+import logging
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_TYPES = [
     {"name": "Warranty", "has_expiry": True},
@@ -14,18 +17,21 @@ DEFAULT_TYPES = [
 ]
 
 def seed_document_types(db: Session):
-    existing = db.query(DocumentType).filter(DocumentType.is_default == True).count()
-    if existing > 0:
-        return  # already seeded
-
-    for item in DEFAULT_TYPES:
-        doc_type = DocumentType(
-            id=uuid4(),
-            name=item["name"],
-            has_expiry=item["has_expiry"],
-            is_default=True,
-            family_group_id=None
-        )
-        db.add(doc_type)
-    db.commit()
-    print(f"✅ Seeded {len(DEFAULT_TYPES)} default document types")
+    try:
+        existing = db.query(DocumentType).filter(DocumentType.is_default == True).count()
+        if existing > 0:
+            return
+        for item in DEFAULT_TYPES:
+            doc_type = DocumentType(
+                id=uuid4(),
+                name=item["name"],
+                has_expiry=item["has_expiry"],
+                is_default=True,
+                family_group_id=None
+            )
+            db.add(doc_type)
+        db.commit()
+        logger.info(f"✅ Seeded {len(DEFAULT_TYPES)} default document types")
+    except Exception as e:
+        logger.warning(f"Seed skipped: {e}")
+        db.rollback()

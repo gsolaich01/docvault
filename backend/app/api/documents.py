@@ -9,7 +9,8 @@ from app.models.user import User
 from app.models.document import Document
 from app.models.document_type import DocumentType
 from app.models.location import Location
-from app.schemas.document import DocumentCreate, DocumentResponse, DocumentWithDetails
+from app.models.family import FamilyGroup
+from app.schemas.document import DocumentCreate, DocumentResponse, DocumentWithDetails, DocumentUpdate
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -24,6 +25,7 @@ def enrich_document(doc: Document, db: Session) -> DocumentWithDetails:
             result.location_display_name = location.display_name
     if doc.expiry_date:
         result.days_until_expiry = (doc.expiry_date - date.today()).days
+    result.file_url = None  # never expose raw R2 key; use /files/view/{id} instead
     return result
 
 @router.post("/", response_model=DocumentWithDetails)
@@ -32,8 +34,18 @@ def create_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    # Auto-create a personal family group if user doesn't have one
     if not current_user.family_group_id:
-        raise HTTPException(status_code=400, detail="User has no family group")
+        group = FamilyGroup(
+            id=uuid4(),
+            name=f"{current_user.full_name or 'My'} Vault",
+            created_by=current_user.id
+        )
+        db.add(group)
+        db.flush()
+        current_user.family_group_id = group.id
+        db.add(current_user)
+        db.commit()
 
     document = Document(
         id=uuid4(),
@@ -88,6 +100,27 @@ def get_document(
     ).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
+    return enrich_document(doc, db)
+
+@router.patch("/{document_id}", response_model=DocumentWithDetails)
+def update_document(
+    document_id: UUID,
+    payload: DocumentUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    doc = db.query(Document).filter(
+        Document.id == document_id,
+        Document.family_group_id == current_user.family_group_id
+    ).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(doc, field, value)
+
+    db.commit()
+    db.refresh(doc)
     return enrich_document(doc, db)
 
 @router.delete("/{document_id}")

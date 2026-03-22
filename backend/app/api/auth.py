@@ -8,6 +8,8 @@ from app.core.dependencies import get_current_user
 from app.models.user import User
 import redis, uuid, json
 from app.models.family import FamilyGroup
+from app.models.plan import Plan
+from app.models.subscription import Subscription
 from uuid import uuid4
 import uuid
 
@@ -42,6 +44,20 @@ def verify_otp(payload: VerifyOTPRequest, db: Session = Depends(get_db)):
         db.add(user)
         db.commit()
         db.refresh(user)
+
+        # Auto-assign starter plan on registration
+        starter_plan = db.query(Plan).filter(Plan.name == "starter").first()
+        if starter_plan:
+            sub = Subscription(
+                id=uuid4(),
+                plan_id=starter_plan.id,
+                owner_user_id=user.id,
+                family_group_id=user.family_group_id,
+                status="active",
+            )
+            db.add(sub)
+            user.subscription_id = sub.id
+            db.commit()
 
     r.delete(f"otp:{payload.phone}")
     token = create_access_token(str(user.id))

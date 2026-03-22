@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     otp_bypass: bool = True
     otp_bypass_code: str = "123456"
 
+    sarvam_api_key: str = ""
+    
     @property
     def database_url(self) -> str:
         return (
