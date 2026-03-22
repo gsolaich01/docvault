@@ -1,0 +1,62 @@
+
+
+services:
+  api:
+    build: ./backend
+    container_name: docvault_api
+    volumes:
+      - ./data/temp:/app/temp
+      - ./backend:/app
+    env_file: .env
+    ports:
+      - "8001:8000"
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    container_name: docvault_worker
+    command: python app/workers/scheduler.py
+    volumes:
+      - ./data/temp:/app/temp
+      - ./backend:/app
+    env_file: .env
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: docvault_frontend
+    ports:
+      - "80:80"
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: docvault_postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5433:5432"
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: docvault_redis
+    volumes:
+      - redisdata:/data
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
